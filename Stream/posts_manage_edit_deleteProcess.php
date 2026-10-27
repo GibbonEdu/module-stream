@@ -19,8 +19,7 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-use Gibbon\FileUploader;
-use Gibbon\Domain\System\SettingGateway;
+use Gibbon\Contracts\Filesystem\FileHandler;
 use Gibbon\Module\Stream\Domain\PostAttachmentGateway;
 
 $_POST['address'] = '/modules/Stream/posts_manage_edit.php';
@@ -37,10 +36,7 @@ if (isActionAccessible($guid, $connection2, '/modules/Stream/posts_manage_edit.p
     exit;
 } else {
     // Proceed!
-    $postAttachmentGateway = $container->get(PostAttachmentGateway::class);
-    $absolutePath = $session->get('absolutePath');
-    $partialFail = false;
-  
+    $postAttachmentGateway = $container->get(PostAttachmentGateway::class); 
     // Validate the required values are present
     if (empty($streamPostID) || empty($streamPostAttachmentID)) {
         $URL .= '&return=error1';
@@ -56,19 +52,20 @@ if (isActionAccessible($guid, $connection2, '/modules/Stream/posts_manage_edit.p
         exit;
     }
 
-    // Delete the image files
-    if (!empty($attachment['attachment'])) {
-        $partialFail &= !unlink($absolutePath.'/'.$attachment['attachment']);
-    }
+    $fileHandler = $container->get(FileHandler::class);
+    foreach (['attachment', 'thumbnail'] as $column) {
+        $fileHandler->deleteFile('streamPostAttachment', $streamPostAttachmentID, $column);
 
-    if (!empty($attachment['thumbnail'])) {
-        $partialFail &= !unlink($absolutePath.'/'.$attachment['thumbnail']);
+        $realPath = $fileHandler->resolveStoredPath($session->get('absolutePath'), $attachment[$column] ?? '');
+        if (!empty($realPath)) {
+            unlink($realPath);
+        }
     }
 
     // Delete the record
     $deleted = $postAttachmentGateway->delete($streamPostAttachmentID);
 
-    $URL .= $partialFail || !$deleted
+    $URL .= !$deleted
         ? "&return=warning1"
         : "&return=success0";
 
