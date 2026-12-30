@@ -75,6 +75,7 @@ if (isActionAccessible($guid, $connection2, '/modules/Stream/posts_manage_add.ph
 
     // Create the post
     $streamPostID = $postGateway->insert($data);
+    $streamPostID = str_pad($streamPostID, 10, '0', STR_PAD_LEFT);
 
     // Auto-detect tags used in this post
     $matches = [];

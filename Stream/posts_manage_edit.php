@@ -52,6 +52,8 @@ if (isActionAccessible($guid, $connection2, '/modules/Stream/posts_manage_edit.p
         return;
     }
 
+    $streamPostID = $values['streamPostID'];
+
     $form = Form::create('post', $session->get('absoluteURL').'/modules/'.$session->get('module').'/posts_manage_editProcess.php');
     $form->setFactory(DatabaseFormFactory::create($pdo));
 
@@ -102,7 +104,7 @@ if (isActionAccessible($guid, $connection2, '/modules/Stream/posts_manage_edit.p
     $categories = $categoryGateway->selectPostableCategoriesByRole($session->get('gibbonRoleIDCurrent'))->fetchKeyPair();
 
     if (!empty($categories)) {
-        $values['streamCategoryIDList'] = explode(',', $values['streamCategoryIDList']);
+        $values['streamCategoryIDList'] = explode(',', $values['streamCategoryIDList'] ?? '');
         $row = $form->addRow();
             $row->addLabel('streamCategoryIDList', __('Categories'));
             $row->addCheckbox('streamCategoryIDList')->fromArray($categories);
